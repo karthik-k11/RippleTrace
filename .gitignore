@@ -1,0 +1,36 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Local datasets and generated data
+data/
+datasets/
+artifacts/
+*.nc
+*.csv
+*.shp
+*.shx
+*.dbf
+*.prj
+*.zip
+
+# Local environment
+.env
+.env.*
+!.env.example
+
+# Editors and operating system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Generated packaging and test files
+*.egg-info/.n.pytest_cache/
+
+# Generated files
+*.egg-info/
+.pytest_cache/

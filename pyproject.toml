@@ -9,6 +9,8 @@ description = "Evidence-Driven Infrastructure Disruption Intelligence Platform"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = []
+[project.scripts]
+rippletrace-inspect = "rippletrace.inspector:main"
 
 [project.optional-dependencies]
 netcdf = ["xarray", "netCDF4"]

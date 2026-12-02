@@ -28,9 +28,5 @@ artifacts/
 .DS_Store
 Thumbs.db
 
-# Generated packaging and test files
-*.egg-info/.n.pytest_cache/
-
-# Generated files
+# Generated packaging files
 *.egg-info/
-.pytest_cache/

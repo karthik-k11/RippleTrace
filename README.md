@@ -1,51 +1,141 @@
-﻿# RippleTrace
+﻿
+# RippleTrace
 
 **Evidence-Driven Infrastructure Disruption Intelligence Platform**
 
-RippleTrace is a research-driven platform for reconstructing how disruptions affect interconnected infrastructure systems over time.
+RippleTrace is a research and engineering project focused on understanding how infrastructure disruptions develop, spread, and affect connected systems.
 
-It aims to combine temporal and geospatial evidence from multiple sources to investigate infrastructure incidents, identify potential dependencies, and reconstruct disruption timelines.
+The project explores how multi-source, time-aware, and geospatial datasets can be brought together to study disruption events while preserving data provenance, uncertainty, and reproducibility.
 
-## Core Principles
+## Project Objectives
 
-- Evidence before assumptions.
-- Clear separation of observed, corroborated, inferred, and simulated information.
-- Explicit source provenance and data-quality tracking.
-- Temporal and geospatial analysis.
-- Uncertainty and conflicting evidence must remain visible.
-- Correlation must not be presented as proven causation.
+- Ingest and inspect heterogeneous infrastructure datasets.
+- Explore relationships between weather, hydrology, and infrastructure disruptions.
+- Preserve source provenance and dataset limitations.
+- Support temporal and geospatial analysis.
+- Build reproducible workflows for investigating disruption events.
+- Explore event replay and disruption propagation analysis.
 
-## Initial Research Pilot
+## Initial Research Focus
 
-**Event:** Kerala Floods — August 2018  
-**Initial geographic focus:** Idukki district, Kerala, India.
+The initial research focuses on the **August 2018 Kerala floods**, with Idukki district as an initial area of interest.
 
-### Data sources under validation
+Research datasets include:
 
-| Source | Data | Status |
-|---|---|---|
-| IMD | Gridded rainfall, 2018 | Locally inspected |
-| CWC / NWDP | River discharge observations | Locally inspected |
-| University of Twente / DANS | Kerala 2018 landslide inventory | Locally inspected |
-| Kerala LSGD | Road damage and repair records | Research ongoing |
-| KSDMA | Crowdsourced flood-inundation points | Raw data validation pending |
-| NRSC / ISRO | Satellite-derived flood information | Research ongoing |
+- Central Water Commission river discharge observations.
+- India Meteorological Department gridded rainfall data.
+- Landslide inventory data.
+- Kerala flood inundation raster datasets.
 
-## Current Development Status
+Dataset suitability, temporal coverage, spatial coverage, and interpretation limitations are documented separately.
 
-This repository is an early research and development workspace.
+## Dataset Inspection
 
-We are validating source coverage, temporal precision, spatial accuracy, licensing, provenance, and limitations before finalising the system architecture.
+RippleTrace includes an initial dataset inspection utility supporting:
 
-No causal relationships or infrastructure dependencies are assumed without supporting evidence.
+- CSV structural inspection.
+- NetCDF dimensions and variable inspection.
+- GeoTIFF metadata inspection.
+- Coordinate reference system, bounds, and spatial resolution.
+- NoData and valid pixel counts.
+- Pixel-value distribution for raster datasets.
 
-## Repository Structure
+GeoTIFF inspection uses Rasterio and reads raster data block-by-block to reduce memory usage.
 
-- `docs/research/` — Problem definition and research progress.
-- `docs/data-sources/` — Dataset documentation and validation.
-- `src/rippletrace/` — Initial application code.
-- `tests/` — Automated tests.
+### Installation
 
-## Project Status
+Install the project with its optional geospatial dependencies:
 
-Research and initial development in progress.
+```bash
+pip install -e ".[geospatial]"
+```
+
+For development and testing:
+
+```bash
+pip install -e ".[geospatial,dev]"
+```
+
+### Usage
+
+Inspect a CSV dataset:
+
+```bash
+python -m rippletrace.inspector path/to/dataset.csv
+```
+
+Inspect a NetCDF dataset:
+
+```bash
+python -m rippletrace.inspector path/to/dataset.nc
+```
+
+Inspect a GeoTIFF dataset:
+
+```bash
+python -m rippletrace.inspector path/to/dataset.tif
+```
+
+The utility outputs dataset metadata in JSON format.
+
+### Current Limitations
+
+- Pixel values are reported without assuming their real-world meaning.
+- NoData pixels are distinguished from valid pixels.
+- Raster inspection does not yet perform flood classification, area estimation, or spatial overlays.
+- Dataset-specific class semantics require independent source verification.
+
+## Project Structure
+
+```text
+RippleTrace/
+├── docs/
+│   ├── data-sources/
+│   │   └── README.md
+│   └── research/
+│       ├── problem-and-scope.md
+│       └── research-status.md
+├── src/
+│   └── rippletrace/
+│       ├── __init__.py
+│       └── inspector.py
+├── tests/
+│   └── test_inspector.py
+├── .gitignore
+├── .python-version
+├── pyproject.toml
+└── README.md
+```
+
+## Development Status
+
+The project is in its initial research and development stage.
+
+Current implementation includes:
+
+- Initial dataset inspection utility.
+- CSV metadata inspection.
+- NetCDF metadata inspection.
+- GeoTIFF metadata and pixel-value inspection.
+- Automated tests for supported inspection workflows.
+- Initial documentation of research datasets and limitations.
+
+Further development will be guided by dataset validation and research findings.
+
+## Research Principles
+
+RippleTrace follows these principles:
+
+1. **Evidence first:** conclusions must be supported by verifiable sources.
+2. **Provenance:** retain information about where datasets originate.
+3. **Uncertainty:** distinguish confirmed facts from assumptions and unresolved questions.
+4. **Reproducibility:** make data inspection and analysis repeatable.
+5. **Responsible interpretation:** never assign real-world meaning to data values without validation.
+
+## Data and Licensing
+
+Research datasets remain in their original source locations and are not committed to this repository.
+
+Dataset-specific source references, licensing information, and validation notes are maintained in:
+
+`docs/data-sources/README.md`

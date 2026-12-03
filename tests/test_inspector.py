@@ -1,8 +1,16 @@
-﻿import csv
+﻿
+import csv
 
+import numpy as np
 import pytest
+import rasterio
+from rasterio.transform import from_origin
 
-from rippletrace.inspector import inspect_csv, inspect_dataset
+from rippletrace.inspector import (
+    inspect_csv,
+    inspect_dataset,
+    inspect_geotiff,
+)
 
 
 def test_inspect_csv_returns_metadata(tmp_path):
@@ -33,3 +41,58 @@ def test_unsupported_format_raises_error(tmp_path):
 
     with pytest.raises(ValueError):
         inspect_dataset(dataset)
+
+
+def test_inspect_geotiff_returns_metadata_and_pixel_counts(tmp_path):
+    dataset = tmp_path / "sample.tif"
+
+    data = np.array([
+        [1, 1, 0],
+        [2, 0, 2],
+    ], dtype=np.uint8)
+
+    with rasterio.open(
+        dataset,
+        "w",
+        driver="GTiff",
+        height=2,
+        width=3,
+        count=1,
+        dtype=data.dtype,
+        crs="EPSG:4326",
+        transform=from_origin(76.0, 10.0, 0.01, 0.01),
+        nodata=0,
+    ) as dst:
+        dst.write(data, 1)
+
+    result = inspect_geotiff(dataset)
+
+    assert result["format"] == "GeoTIFF"
+    assert result["crs"] == "EPSG:4326"
+    assert result["width"] == 3
+    assert result["height"] == 2
+    assert result["total_pixel_count"] == 6
+    assert result["valid_pixel_count"] == 4
+    assert result["nodata_pixel_count"] == 2
+    assert result["pixel_value_counts"] == {"1": 2, "2": 2}
+
+
+def test_inspect_dataset_supports_tiff_extension(tmp_path):
+    dataset = tmp_path / "sample.tiff"
+
+    data = np.array([[1]], dtype=np.uint8)
+
+    with rasterio.open(
+        dataset,
+        "w",
+        driver="GTiff",
+        height=1,
+        width=1,
+        count=1,
+        dtype=data.dtype,
+    ) as dst:
+        dst.write(data, 1)
+
+    result = inspect_dataset(dataset)
+
+    assert result["format"] == "GeoTIFF"

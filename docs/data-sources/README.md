@@ -113,3 +113,44 @@ The three datasets provide complementary evidence:
 They do not yet establish a verified causal chain between rainfall, river discharge, landslides, and infrastructure disruption.
 
 Further validation is required for temporal alignment, spatial relationships, source reliability, and missing evidence.
+
+## 4. PLOS ONE Kerala Flood Inundation Dataset
+
+**Paper:** Tiwari et al. (2020), Flood inundation mapping — Kerala 2018.
+
+**DOI:** https://doi.org/10.1371/journal.pone.0237324
+
+**Format:** GeoTIFF
+
+**Method:** Sentinel-1 SAR imagery, Otsu automatic thresholding, and Google Earth Engine.
+
+**Locally inspected files:**
+- 9Aug2018.tif
+- 21Aug2018.tif
+- 28July2018.tif
+- 5Jan2018.tif
+- 14sept2018.tif
+
+**Raster metadata:**
+- CRS: EPSG:4326
+- Dimensions: 11,925 × 18,003 pixels
+- Bands: 1
+- Pixel type: uint8
+- NoData value: 0
+- Geographic coverage: 76.1653–77.2365°E, 8.6886–10.3058°N
+
+**Initial 9 August 2018 inspection:**
+- Total pixels: 214,685,775
+- Valid pixels: 10,443,032
+- NoData pixels: 204,242,743
+- Valid pixel value: 1
+
+**Validation limitations:**
+- The original paper describes water and non-water classes but does not explicitly document the corresponding numeric TIFF values in the inspected material.
+- The TIFF marks zero as NoData, so zero cannot automatically be interpreted as confirmed non-flooded land.
+- Calculated areas from valid pixels do not exactly reproduce the paper's reported water areas.
+- Pixel-class semantics and area calculations remain unverified.
+
+**Current status:** Provisionally inspected; class interpretation pending verification.
+
+Raw supplementary files are excluded from Git.

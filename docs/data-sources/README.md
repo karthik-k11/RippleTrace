@@ -1,118 +1,67 @@
-﻿# Validated Data Sources — Kerala Floods 2018
+﻿
+# RippleTrace — Research Dataset Register
 
-This document records local inspection results from the initial Kerala Floods 2018 pilot datasets.
+This document tracks datasets identified and inspected during the initial RippleTrace research phase.
 
-Raw datasets are intentionally excluded from Git.
+Dataset inclusion does not imply that its contents, class semantics, or suitability for analysis have been fully validated.
 
-## 1. IMD Gridded Rainfall
+## 1. IMD Gridded Rainfall Dataset
 
-**File:** `RF25_ind2018_rfp25.nc`
+**Source:** India Meteorological Department (IMD)
 
 **Format:** NetCDF
 
-**Variables and dimensions:**
-- Variable: `RAINFALL`
-- Dimensions: TIME (365), LATITUDE (129), LONGITUDE (135)
-- Spatial resolution: 0.25 degrees
-- Units: millimetres
-- Temporal coverage: 1 January – 31 December 2018
+**Coverage:** Daily gridded rainfall, 2018.
 
-**Initial Idukki-area inspection:**
-- Approximate inspected grid cell: 9.75°N, 77.00°E
-- August 2018 rainfall total: 1,152.8 mm
-- Maximum daily rainfall at this cell: 203.49 mm on 9 August 2018
+**Initial research observations:**
+- A grid cell near Idukki was selected for preliminary analysis.
+- The estimated August 2018 rainfall total for the selected grid cell was 1,152.8 mm.
+- The highest daily value was approximately 203.49 mm on 9 August 2018.
 
 **Limitations:**
-- These are gridded estimates, not individual rain-gauge observations.
-- A single grid cell must not be treated as the rainfall total for Idukki district.
-- Nearby grid cells show substantial spatial variation.
-- Dataset licensing needs confirmation before redistribution.
+- Gridded rainfall is not equivalent to a local rain-gauge observation.
+- The selected grid cell is an approximation of the study area.
+- Spatial resolution and interpolation characteristics must be considered when interpreting rainfall.
 
-## 2. CWC River Discharge
+**Current status:** Identified and preliminarily inspected.
 
-**File:** `river_discharge_manual_daily_cwc_kl_2001_2025.csv`
+## 2. Central Water Commission River Discharge Data
+
+**Source:** Central Water Commission (CWC), National Water Data Portal.
 
 **Format:** CSV
 
-**Total records:** 217,538
+**Coverage:** River discharge observations, including August 2018.
 
-**Important fields:**
-- Station
-- State
-- District
-- River
-- Latitude and Longitude
-- Data Acquisition Time
-- Manual Daily River Water Discharge (m3/sec)
-
-**Idukki inspection — August 2018:**
-- Station: VANDIPERIYAR
-- River: Periyar
-- Coordinates: 9.57333333°N, 77.09055556°E
-- Records: 41
-- Observed date range: 1–31 August 2018
-- Maximum recorded value: 1,023 m3/sec on 16 August 2018
-
-**Sampling observations:**
-- Every calendar day in August has at least one observation.
-- Most dates from 1–11 August have two readings.
-- Dates from 12–31 August generally have one reading.
-- No duplicate timestamps were found in the inspected Idukki subset.
+**Initial research observations:**
+- 217,538 records were identified in the inspected dataset.
+- 41 observations were identified for the initial Idukki-area investigation at Vandiperiyar/Periyar.
+- No missing calendar days were observed in that selected sequence.
+- Observation intervals vary and should not automatically be treated as uniform.
 
 **Limitations:**
-- Sampling frequency is not uniform across the month.
-- Daily coverage does not guarantee that the daily peak was captured.
-- The meaning and measurement conventions of the field should be confirmed with the data provider.
-- Dataset licensing requires further review.
+- Station-level observations represent specific monitoring locations.
+- Variable sampling frequency must be preserved during temporal analysis.
+- Station coverage should not be assumed to represent the entire district.
 
-## 3. Kerala 2018 Landslide Inventory
+**Current status:** Identified and preliminarily inspected.
 
-**Source:** University of Twente / DANS repository  
-**DOI:** https://doi.org/10.17026/dans-x6c-y7x2  
-**Licence:** CC BY 4.0  
-**Format:** Shapefile  
-**Coordinate reference system:** EPSG:4326
+## 3. Landslide Inventory Dataset
 
-**Inspected records:** 4,728 landslide features.
+**Source:** Research dataset containing mapped landslide locations.
 
-**Geometry:** PointZ.
+**Format:** Point-based geospatial data.
 
-**Idukki subset:**
-- Landslide records: 2,223
-- Debris flows (DF): 679
-- Surficial slides (SS): 1,421
-- Rock falls (RF): 123
-- Road impact records marked C: 593
-- Road impact records marked D: 245
-- Records with positive building impact: 557
-- Sum of the Building_I field: 759
-
-**Road impact definitions:**
-- C: Landslide covers road.
-- D: Landslide destroys road.
-- N: No road impact.
-
-**Important provenance details:**
-- The inventory combines existing NRSC and GSI datasets with detailed image interpretation using Google Earth imagery.
-- The dataset describes the 2018 monsoon period, with temporal coverage recorded as June to 26 August 2018.
-- The inspected individual feature attributes do not provide an occurrence timestamp for each landslide.
+**Initial research observations:**
+- 4,728 landslide points were identified.
+- 2,223 points were associated with Idukki district.
 
 **Limitations:**
-- Individual landslide event times cannot be reconstructed from the inspected attributes alone.
-- Point geometries should not be interpreted as landslide boundaries.
-- The inventory's temporal coverage does not establish the exact occurrence time of every feature.
-- The Building_I field represents impacted buildings, not necessarily unique building identities.
+- Event timestamps are not available in the inspected data.
+- Spatial location alone cannot establish the timing or sequence of a landslide.
+- The inventory should not be treated as a complete time-series record.
 
-## Initial Research Implications
-
-The three datasets provide complementary evidence:
-- Rainfall provides gridded meteorological observations.
-- River discharge provides station-based water-flow measurements.
-- The landslide inventory provides spatial evidence of recorded slope failures and impacts.
-
-They do not yet establish a verified causal chain between rainfall, river discharge, landslides, and infrastructure disruption.
-
-Further validation is required for temporal alignment, spatial relationships, source reliability, and missing evidence.
+**Current status:** Identified and preliminarily inspected.
 
 ## 4. PLOS ONE Kerala Flood Inundation Dataset
 
@@ -131,7 +80,7 @@ Further validation is required for temporal alignment, spatial relationships, so
 - 5Jan2018.tif
 - 14sept2018.tif
 
-**Raster metadata:**
+**Raster metadata from the inspected 9 August file:**
 - CRS: EPSG:4326
 - Dimensions: 11,925 × 18,003 pixels
 - Bands: 1
@@ -143,14 +92,27 @@ Further validation is required for temporal alignment, spatial relationships, so
 - Total pixels: 214,685,775
 - Valid pixels: 10,443,032
 - NoData pixels: 204,242,743
-- Valid pixel value: 1
+- Observed valid pixel value: 1
 
 **Validation limitations:**
-- The original paper describes water and non-water classes but does not explicitly document the corresponding numeric TIFF values in the inspected material.
-- The TIFF marks zero as NoData, so zero cannot automatically be interpreted as confirmed non-flooded land.
-- Calculated areas from valid pixels do not exactly reproduce the paper's reported water areas.
+- The paper describes water and non-water classes, but the numeric TIFF class mapping has not yet been independently verified.
+- Zero is marked as NoData and must not automatically be interpreted as confirmed non-flooded land.
+- Preliminary area calculations do not exactly reproduce the paper's reported water areas.
 - Pixel-class semantics and area calculations remain unverified.
 
 **Current status:** Provisionally inspected; class interpretation pending verification.
 
-Raw supplementary files are excluded from Git.
+## Dataset Handling Principles
+
+- Preserve original source files.
+- Do not modify raw datasets during inspection.
+- Record source, format, coverage, and licensing information where available.
+- Distinguish missing or NoData observations from measured values.
+- Do not infer physical meaning from numeric values without source verification.
+- Record assumptions and unresolved validation issues explicitly.
+
+## Current Research Status
+
+The datasets above are research inputs, not yet a fully harmonized analytical dataset.
+
+Further work is required to validate temporal alignment, spatial coverage, data semantics, licensing, and suitability for studying infrastructure disruption propagation.

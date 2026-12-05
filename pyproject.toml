@@ -15,7 +15,7 @@ rippletrace-inspect = "rippletrace.inspector:main"
 [project.optional-dependencies]
 netcdf = ["xarray", "netCDF4"]
 geospatial = ["rasterio"]
-dev = ["pytest"]
+dev = ["pytest", "rasterio"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

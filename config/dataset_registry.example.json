@@ -1,0 +1,158 @@
+{
+  "schema_version": "rippletrace.registry.v1",
+  "sources": [
+    {
+      "source": {
+        "source_id": "IMD_GRIDDED_RAINFALL_2018",
+        "name": "IMD Gridded Rainfall 2018",
+        "organization": "India Meteorological Department",
+        "reference_url": null,
+        "citation": null,
+        "format": "NetCDF",
+        "license": {
+          "status": "VERIFICATION_REQUIRED",
+          "name": null,
+          "url": null,
+          "redistribution_allowed": false,
+          "notes": "Source license and redistribution conditions require verification."
+        },
+        "spatial": {
+          "crs": null,
+          "bounds": null,
+          "resolution": [],
+          "width": null,
+          "height": null,
+          "band_count": null
+        },
+        "temporal": {
+          "coverage_start": null,
+          "coverage_end": null,
+          "temporal_resolution": "UNVERIFIED",
+          "timezone": null
+        },
+        "known_limitations": [
+          "Gridded rainfall is not a local rain-gauge observation.",
+          "Spatial resolution and interpolation characteristics require verification."
+        ]
+      },
+      "local_references": [
+        "data/imd/imd_rainfall_2018.nc"
+      ],
+      "validation_profile": "imd_gridded_rainfall_2018"
+    },
+    {
+      "source": {
+        "source_id": "CWC_KERALA_RIVER_DISCHARGE",
+        "name": "CWC Kerala River Discharge",
+        "organization": "Central Water Commission",
+        "reference_url": null,
+        "citation": null,
+        "format": "CSV",
+        "license": {
+          "status": "VERIFICATION_REQUIRED",
+          "name": null,
+          "url": null,
+          "redistribution_allowed": false,
+          "notes": "Source license and redistribution conditions require verification."
+        },
+        "spatial": null,
+        "temporal": {
+          "coverage_start": null,
+          "coverage_end": null,
+          "temporal_resolution": "UNVERIFIED",
+          "timezone": null
+        },
+        "known_limitations": [
+          "Station-level observations represent specific monitoring locations.",
+          "Sampling frequency must be preserved during temporal analysis."
+        ]
+      },
+      "local_references": [
+        "data/cwc/kerala_river_discharge.csv"
+      ],
+      "validation_profile": "cwc_river_discharge"
+    },
+    {
+      "source": {
+        "source_id": "KERALA_LANDSLIDE_INVENTORY_2018",
+        "name": "Kerala 2018 Landslide Inventory",
+        "organization": null,
+        "reference_url": null,
+        "citation": null,
+        "format": "POINT_GEOSPATIAL_UNVERIFIED",
+        "license": {
+          "status": "VERIFICATION_REQUIRED",
+          "name": null,
+          "url": null,
+          "redistribution_allowed": false,
+          "notes": "Source provenance, license, and file format require verification."
+        },
+        "spatial": {
+          "crs": null,
+          "bounds": null,
+          "resolution": [],
+          "width": null,
+          "height": null,
+          "band_count": null
+        },
+        "temporal": {
+          "coverage_start": null,
+          "coverage_end": null,
+          "temporal_resolution": "UNAVAILABLE",
+          "timezone": null
+        },
+        "known_limitations": [
+          "Event timestamps were not available in the inspected inventory.",
+          "Spatial location alone cannot establish timing or sequence."
+        ]
+      },
+      "local_references": [
+        "data/landslides/kerala_landslide_inventory"
+      ],
+      "validation_profile": "kerala_landslide_inventory"
+    },
+    {
+      "source": {
+        "source_id": "PLOS_ONE_KERALA_FLOOD_RASTER_2018",
+        "name": "PLOS ONE Kerala Flood Inundation Raster Dataset",
+        "organization": null,
+        "reference_url": null,
+        "citation": "Tiwari et al. 2020; see project documentation",
+        "format": "GeoTIFF",
+        "license": {
+          "status": "VERIFICATION_REQUIRED",
+          "name": null,
+          "url": null,
+          "redistribution_allowed": false,
+          "notes": "Redistribution conditions require source verification."
+        },
+        "spatial": {
+          "crs": null,
+          "bounds": null,
+          "resolution": [],
+          "width": null,
+          "height": null,
+          "band_count": null
+        },
+        "temporal": {
+          "coverage_start": null,
+          "coverage_end": null,
+          "temporal_resolution": "UNVERIFIED",
+          "timezone": null
+        },
+        "known_limitations": [
+          "Numeric TIFF class meanings have not been independently verified.",
+          "NoData and valid pixel meanings must not be inferred without source verification."
+        ]
+      },
+      "local_references": [
+        "data/flood/9Aug2018.tif",
+        "data/flood/21Aug2018.tif",
+        "data/flood/28July2018.tif",
+        "data/flood/5Jan2018.tif",
+        "data/flood/14sept2018.tif"
+      ],
+      "validation_profile": "plos_one_kerala_flood_raster"
+    }
+  ]
+}

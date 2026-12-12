@@ -36,7 +36,7 @@
         ]
       },
       "local_references": [
-        "data/imd/imd_rainfall_2018.nc"
+        "../data/raw/source_archive/RF25_ind2018_rfp25.nc"
       ],
       "validation_profile": "imd_gridded_rainfall_2018"
     },
@@ -68,7 +68,7 @@
         ]
       },
       "local_references": [
-        "data/cwc/kerala_river_discharge.csv"
+        "../data/raw/source_archive/river_discharge_manual_daily_cwc_kl_2001_2025.csv"
       ],
       "validation_profile": "cwc_river_discharge"
     },
@@ -107,7 +107,7 @@
         ]
       },
       "local_references": [
-        "data/landslides/kerala_landslide_inventory"
+        "../data/raw/source_archive/landslide_inventory/Kerela landslide.shp"
       ],
       "validation_profile": "kerala_landslide_inventory"
     },
@@ -146,11 +146,7 @@
         ]
       },
       "local_references": [
-        "data/flood/9Aug2018.tif",
-        "data/flood/21Aug2018.tif",
-        "data/flood/28July2018.tif",
-        "data/flood/5Jan2018.tif",
-        "data/flood/14sept2018.tif"
+        "../data/raw/source_archive/plos_kerala_flood/Data for submission/Flood data analysis"
       ],
       "validation_profile": "plos_one_kerala_flood_raster"
     }

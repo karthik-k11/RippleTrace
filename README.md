@@ -36,6 +36,7 @@ RippleTrace includes an initial dataset inspection utility supporting:
 - CSV structural inspection.
 - NetCDF dimensions and variable inspection.
 - GeoTIFF metadata inspection.
+- Shapefile feature, geometry, property, and projection metadata inspection.
 - Coordinate reference system, bounds, and spatial resolution.
 - NoData and valid pixel counts.
 - Pixel-value distribution for raster datasets.
@@ -47,13 +48,13 @@ GeoTIFF inspection uses Rasterio and reads raster data block-by-block to reduce 
 Install the project with its optional geospatial dependencies:
 
 ```bash
-pip install -e ".[geospatial]"
+pip install -e ".[geospatial,netcdf]"
 ```
 
 For development and testing:
 
 ```bash
-pip install -e ".[geospatial,dev]"
+pip install -e ".[geospatial,netcdf,dev]"
 ```
 
 ### Usage
@@ -75,6 +76,26 @@ Inspect a GeoTIFF dataset:
 ```bash
 python -m rippletrace.inspector path/to/dataset.tif
 ```
+
+Inspect a Shapefile dataset:
+
+```bash
+python -m rippletrace.inspector path/to/dataset.shp
+```
+
+### Create an ingestion manifest
+
+The ingestion command discovers files registered in the dataset registry, records
+SHA-256 hashes, inspects supported formats, and writes a JSON manifest. It does
+not change source files.
+
+```bash
+python -m rippletrace.ingestion
+```
+
+By default, the command uses `config/dataset_registry.example.json` and writes
+the manifest under `artifacts/manifests/`. Use `--registry` or `--output` to
+choose other paths.
 
 The utility outputs dataset metadata in JSON format.
 

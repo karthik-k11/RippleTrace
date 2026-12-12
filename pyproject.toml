@@ -11,6 +11,7 @@ requires-python = ">=3.11"
 dependencies = []
 [project.scripts]
 rippletrace-inspect = "rippletrace.inspector:main"
+rippletrace-ingest = "rippletrace.ingestion:main"
 
 [project.optional-dependencies]
 netcdf = ["xarray", "netCDF4"]

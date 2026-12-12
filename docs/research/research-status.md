@@ -24,6 +24,7 @@ Phase 2 — Data source research and validation.
 - [ ] Validate spatial and temporal alignment across datasets.
 - [ ] Identify evidence gaps and conflicting records.
 - [ ] Assess whether the available data supports meaningful disruption reconstruction.
+- [ ] Extend and formalise the preliminary related-work review in [Related Work and Research Positioning](related-work-and-differentiation.md); do not make novelty claims before evaluation.
 
 ## Architecture Decision
 

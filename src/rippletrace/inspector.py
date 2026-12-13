@@ -5,6 +5,7 @@ from pathlib import Path
 from collections import Counter
 import csv
 import json
+import struct
 
 
 def inspect_csv(file_path: str | Path) -> dict:
@@ -119,6 +120,99 @@ def inspect_geotiff(file_path: str | Path) -> dict:
         }
 
 
+def inspect_shapefile(file_path: str | Path) -> dict:
+    """Inspect basic Shapefile metadata without external geospatial libraries."""
+    path = Path(file_path)
+
+    if not path.is_file():
+        raise FileNotFoundError(f"Dataset not found: {path}")
+
+    shape_types = {
+        0: "Null",
+        1: "Point",
+        3: "PolyLine",
+        5: "Polygon",
+        8: "MultiPoint",
+        11: "PointZ",
+        13: "PolyLineZ",
+        15: "PolygonZ",
+        18: "MultiPointZ",
+        21: "PointM",
+        23: "PolyLineM",
+        25: "PolygonM",
+        28: "MultiPointM",
+        31: "MultiPatch",
+    }
+
+    with path.open("rb") as dataset:
+        header = dataset.read(100)
+        if len(header) != 100:
+            raise ValueError("Shapefile header is incomplete.")
+
+        file_code = struct.unpack_from(">i", header, 0)[0]
+        if file_code != 9994:
+            raise ValueError("Invalid Shapefile file code.")
+
+        file_length_bytes = struct.unpack_from(">i", header, 24)[0] * 2
+        version, shape_type = struct.unpack_from("<2i", header, 28)
+        if version != 1000:
+            raise ValueError(f"Unsupported Shapefile version: {version}")
+        if file_length_bytes != path.stat().st_size:
+            raise ValueError("Shapefile header length does not match file size.")
+
+        bounds_values = struct.unpack_from("<4d", header, 36)
+        feature_count = 0
+        while dataset.tell() < file_length_bytes:
+            record_header = dataset.read(8)
+            if len(record_header) != 8:
+                raise ValueError("Shapefile record header is incomplete.")
+            _, content_length_words = struct.unpack(">2i", record_header)
+            content_length_bytes = content_length_words * 2
+            if content_length_bytes < 4:
+                raise ValueError("Shapefile record has an invalid content length.")
+            dataset.seek(content_length_bytes, 1)
+            if dataset.tell() > file_length_bytes:
+                raise ValueError("Shapefile record extends beyond the file length.")
+            feature_count += 1
+
+    dbf_path = path.with_suffix(".dbf")
+    properties = []
+    if dbf_path.is_file():
+        with dbf_path.open("rb") as table:
+            dbf_header = table.read(32)
+            if len(dbf_header) == 32:
+                header_length = struct.unpack_from("<H", dbf_header, 8)[0]
+                while table.tell() + 32 <= header_length:
+                    field = table.read(32)
+                    if field[0] == 0x0D:
+                        break
+                    properties.append(field[:11].split(b"\0", 1)[0]
+                                      .decode("ascii", errors="replace"))
+
+    projection_path = path.with_suffix(".prj")
+    projection = (
+        projection_path.read_text(encoding="utf-8", errors="replace").strip()
+        if projection_path.is_file()
+        else None
+    )
+
+    return {
+        "file_name": path.name,
+        "format": "Shapefile",
+        "size_bytes": path.stat().st_size,
+        "feature_count": feature_count,
+        "geometry_type": shape_types.get(shape_type, f"Unknown ({shape_type})"),
+        "properties": properties,
+        "crs_wkt": projection or None,
+        "bounds": {
+            "left": bounds_values[0],
+            "bottom": bounds_values[1],
+            "right": bounds_values[2],
+            "top": bounds_values[3],
+        },
+    }
+
+
 def inspect_dataset(file_path: str | Path) -> dict:
     """Inspect a supported dataset based on its file extension."""
     path = Path(file_path)
@@ -133,6 +227,9 @@ def inspect_dataset(file_path: str | Path) -> dict:
     if extension in {".tif", ".tiff"}:
         return inspect_geotiff(path)
 
+    if extension == ".shp":
+        return inspect_shapefile(path)
+
     raise ValueError(f"Unsupported dataset format: {extension}")
 
 
@@ -143,7 +240,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description="Inspect a RippleTrace research dataset."
     )
-    parser.add_argument("file", help="Path to a CSV, NetCDF, or GeoTIFF file")
+    parser.add_argument(
+        "file",
+        help="Path to a CSV, NetCDF, GeoTIFF, or Shapefile (.shp)",
+    )
     args = parser.parse_args()
 
     result = inspect_dataset(args.file)

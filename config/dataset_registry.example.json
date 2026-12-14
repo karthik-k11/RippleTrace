@@ -18,21 +18,22 @@
         },
         "spatial": {
           "crs": null,
-          "bounds": null,
-          "resolution": [],
-          "width": null,
-          "height": null,
-          "band_count": null
+          "bounds": [66.5, 6.5, 100.0, 38.5],
+          "resolution": [0.25, 0.25],
+          "width": 135,
+          "height": 129,
+          "band_count": 1
         },
         "temporal": {
-          "coverage_start": null,
-          "coverage_end": null,
-          "temporal_resolution": "UNVERIFIED",
+          "coverage_start": "2018-01-01",
+          "coverage_end": "2018-12-31",
+          "temporal_resolution": "daily",
           "timezone": null
         },
         "known_limitations": [
           "Gridded rainfall is not a local rain-gauge observation.",
-          "Spatial resolution and interpolation characteristics require verification."
+          "Daily grid values have 0.25-degree spacing and are spatial estimates.",
+          "Source licensing and redistribution terms require verification."
         ]
       },
       "local_references": [
@@ -57,14 +58,15 @@
         },
         "spatial": null,
         "temporal": {
-          "coverage_start": null,
-          "coverage_end": null,
-          "temporal_resolution": "UNVERIFIED",
+          "coverage_start": "2001-01-01",
+          "coverage_end": "2025-12-31",
+          "temporal_resolution": "irregular observation times; nominally manual daily",
           "timezone": null
         },
         "known_limitations": [
           "Station-level observations represent specific monitoring locations.",
-          "Sampling frequency must be preserved during temporal analysis."
+          "Sampling frequency must be preserved during temporal analysis.",
+          "3,314 station/timestamp groups repeat; 3,242 groups contain conflicting discharge values. Preserve rows and resolve conflicts before time-series analysis."
         ]
       },
       "local_references": [
@@ -76,20 +78,20 @@
       "source": {
         "source_id": "KERALA_LANDSLIDE_INVENTORY_2018",
         "name": "Kerala 2018 Landslide Inventory",
-        "organization": null,
-        "reference_url": null,
-        "citation": null,
-        "format": "POINT_GEOSPATIAL_UNVERIFIED",
+        "organization": "University of Twente / DANS",
+        "reference_url": "https://doi.org/10.17026/dans-x6c-y7x2",
+        "citation": "Landslide inventory of the 2018 monsoon rainfall in Kerala, India; DOI 10.17026/dans-x6c-y7x2",
+        "format": "ESRI Shapefile PointZ",
         "license": {
-          "status": "VERIFICATION_REQUIRED",
-          "name": null,
-          "url": null,
-          "redistribution_allowed": false,
-          "notes": "Source provenance, license, and file format require verification."
+          "status": "KNOWN",
+          "name": "CC BY 4.0",
+          "url": "https://creativecommons.org/licenses/by/4.0/",
+          "redistribution_allowed": true,
+          "notes": "The DANS metadata identifies CC BY 4.0; retain the required attribution."
         },
         "spatial": {
-          "crs": null,
-          "bounds": null,
+          "crs": "EPSG:4326",
+          "bounds": [75.015414, 8.474453, 77.396262389, 12.654953],
           "resolution": [],
           "width": null,
           "height": null,
@@ -97,13 +99,14 @@
         },
         "temporal": {
           "coverage_start": null,
-          "coverage_end": null,
-          "temporal_resolution": "UNAVAILABLE",
+          "coverage_end": "2018-08-26",
+          "temporal_resolution": "dataset-level coverage begins in June 2018; per-feature event time unavailable",
           "timezone": null
         },
         "known_limitations": [
-          "Event timestamps were not available in the inspected inventory.",
-          "Spatial location alone cannot establish timing or sequence."
+          "The 4,728-point inventory has no per-point event date field.",
+          "Nearby dated GSI report locations are candidates only; spatial proximity does not establish record identity.",
+          "The GSI report has conflicting date statements for some named locations."
         ]
       },
       "local_references": [
@@ -115,8 +118,8 @@
       "source": {
         "source_id": "PLOS_ONE_KERALA_FLOOD_RASTER_2018",
         "name": "PLOS ONE Kerala Flood Inundation Raster Dataset",
-        "organization": null,
-        "reference_url": null,
+        "organization": "PLOS ONE",
+        "reference_url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0237324",
         "citation": "Tiwari et al. 2020; see project documentation",
         "format": "GeoTIFF",
         "license": {
@@ -141,14 +144,50 @@
           "timezone": null
         },
         "known_limitations": [
-          "Numeric TIFF class meanings have not been independently verified.",
-          "NoData and valid pixel meanings must not be inferred without source verification."
+          "The paper describes water and non-water classes but does not document the numeric TIFF class code.",
+          "All 11 local rasters have NoData=0 and only valid value 1. Treat valid 1 as the mapped-water mask for cautious exploration; this is contextual interpretation, not an explicitly documented export code.",
+          "NoData/zero is unknown, not confirmed dry land; mapped water outside the August 2018 event dates is not necessarily floodwater.",
+          "Rasters use both EPSG:4326 and EPSG:32642 and must be aligned before quantitative comparison.",
+          "The extracted flood files are duplicated in two directories; use one canonical copy."
         ]
       },
       "local_references": [
         "../data/raw/source_archive/plos_kerala_flood/Data for submission/Flood data analysis"
       ],
       "validation_profile": "plos_one_kerala_flood_raster"
+    },
+    {
+      "source": {
+        "source_id": "CHIRPS_KERALA_POINT_RAINFALL_2010_2018",
+        "name": "CHIRPS Rainfall Samples at Six Kerala Locations",
+        "organization": "CHIRPS; supplied as PLOS ONE supplementary data",
+        "reference_url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0237324",
+        "citation": "Tiwari et al. 2020; supplementary rainfall CSV and R script",
+        "format": "CSV",
+        "license": {
+          "status": "VERIFICATION_REQUIRED",
+          "name": null,
+          "url": null,
+          "redistribution_allowed": false,
+          "notes": "Verify terms for the supplementary data and the underlying CHIRPS product before redistribution."
+        },
+        "spatial": null,
+        "temporal": {
+          "coverage_start": "2010-01-01",
+          "coverage_end": "2018-12-30",
+          "temporal_resolution": "daily",
+          "timezone": null
+        },
+        "known_limitations": [
+          "The CSV has six named location columns but no coordinates or units in its header.",
+          "The accompanying R script labels plotted rainfall in millimetres, but spatial coordinates and units should be verified before analysis.",
+          "The supplied R script contains a machine-specific Windows path."
+        ]
+      },
+      "local_references": [
+        "../data/raw/source_archive/plos_kerala_flood/Data for submission/Climate data analysis/kerala_point_flood.csv"
+      ],
+      "validation_profile": "plos_chirps_point_rainfall"
     }
   ]
 }

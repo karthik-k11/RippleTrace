@@ -17,6 +17,15 @@ class EvidenceClassification(str, Enum):
     SIMULATED = "SIMULATED"
 
 
+class EvidenceTimeStatus(str, Enum):
+    """How an evidence record's event time is represented by its source."""
+
+    OBSERVED = "OBSERVED"
+    NOT_RECORDED = "NOT_RECORDED"
+    CONFLICTED = "CONFLICTED"
+    INFERRED = "INFERRED"
+
+
 class LicenseStatus(str, Enum):
     """The known redistributability status of a dataset source."""
 
@@ -260,6 +269,91 @@ class DatasetMetadata:
         if self.band_count is not None:
             if not isinstance(self.band_count, int) or self.band_count < 0:
                 raise ValueError("band_count must be a non-negative integer")
+
+
+@dataclass(frozen=True)
+class EvidenceRecord:
+    """One source-backed record; it describes the source record, not a proven event.
+
+    Coordinates are preserved in their source CRS, and ``raw_attributes`` retains
+    source fields without assigning meanings or filling missing values.
+    """
+
+    evidence_id: str
+    source_id: str
+    source_file: str
+    source_bundle_sha256: str
+    source_record_number: int
+    observation_type: str
+    evidence_classification: EvidenceClassification
+    event_time: str | None
+    event_time_status: EvidenceTimeStatus
+    x: float | None
+    y: float | None
+    z: float | None
+    m: float | None
+    coordinate_crs: str | None
+    raw_attributes: Mapping[str, object]
+    quality_flags: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        for field_name in (
+            "evidence_id",
+            "source_id",
+            "source_file",
+            "observation_type",
+        ):
+            object.__setattr__(
+                self, field_name, _require_text(getattr(self, field_name), field_name)
+            )
+
+        digest = _require_text(
+            self.source_bundle_sha256, "source_bundle_sha256"
+        ).casefold()
+        if len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest):
+            raise ValueError("source_bundle_sha256 must be a SHA-256 hex digest")
+        object.__setattr__(self, "source_bundle_sha256", digest)
+
+        if not isinstance(self.source_record_number, int) or self.source_record_number < 1:
+            raise ValueError("source_record_number must be a positive integer")
+
+        if not isinstance(self.evidence_classification, EvidenceClassification):
+            object.__setattr__(
+                self,
+                "evidence_classification",
+                EvidenceClassification(self.evidence_classification),
+            )
+        if not isinstance(self.event_time_status, EvidenceTimeStatus):
+            object.__setattr__(
+                self, "event_time_status", EvidenceTimeStatus(self.event_time_status)
+            )
+
+        if self.event_time is not None:
+            object.__setattr__(self, "event_time", _require_text(self.event_time, "event_time"))
+            if self.event_time_status is EvidenceTimeStatus.NOT_RECORDED:
+                raise ValueError("event_time cannot be set when status is NOT_RECORDED")
+        elif self.event_time_status is EvidenceTimeStatus.OBSERVED:
+            raise ValueError("event_time is required when status is OBSERVED")
+
+        if (self.x is None) != (self.y is None):
+            raise ValueError("x and y coordinates must both be present or both be absent")
+        for coordinate_name in ("x", "y", "z", "m"):
+            value = getattr(self, coordinate_name)
+            if value is not None and not isinstance(value, (int, float)):
+                raise ValueError(f"{coordinate_name} must be numeric or None")
+        if self.coordinate_crs is not None:
+            object.__setattr__(
+                self, "coordinate_crs", _require_text(self.coordinate_crs, "coordinate_crs")
+            )
+
+        if not isinstance(self.raw_attributes, Mapping):
+            raise ValueError("raw_attributes must be a mapping")
+        object.__setattr__(self, "raw_attributes", dict(self.raw_attributes))
+        object.__setattr__(
+            self,
+            "quality_flags",
+            tuple(_require_text(flag, "quality flag") for flag in self.quality_flags),
+        )
 
 
 @dataclass(frozen=True)

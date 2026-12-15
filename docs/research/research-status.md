@@ -22,7 +22,8 @@ Phase 2 is closed for the initial local data inventory and structural audit. Thi
 - [x] Compared the paper, raster metadata, and QGIS identify results for all 11 flood rasters: valid value 1 is the mapped-water mask interpretation; 0 is NoData/unknown.
 - [x] Confirmed the flood TIFFs have byte-identical duplicate copies in two extracted folders; the source packages remain preserved.
 - [x] Compared ten dated GSI report locations with nearby landslide records. No per-point dates were assigned because spatial proximity and attributes do not yet establish exact identity; the GSI report itself has conflicting date statements for some locations.
-- [x] Refreshed the local ingestion manifest against five registered sources and 15 source files: zero inspection errors; 22 warnings, all for recorded limitations or license review.
+- [x] Refreshed the local ingestion manifest against five registered sources and 15 source files: zero inspection errors; 21 warnings for recorded limitations or remaining license review.
+- [x] Built the first source-linked landslide evidence ledger: 4,728 records, unique feature references, source-bundle hashes, original attributes and coordinates, and explicit `NOT_RECORDED` event-time status. No event dates were added.
 
 ## Phase 2 Exit Decision
 
@@ -35,7 +36,7 @@ Proceed to Phase 3 now. Source structure and basic file semantics are sufficient
 - Licensing/reuse terms remain to be checked for the IMD, CWC, PLOS flood, and CHIRPS inputs before redistribution; the DANS landslide dataset metadata identifies CC BY 4.0. This does not block local analysis or code development.
 - Current data include environmental observations and reported landslide impacts, but no independently validated infrastructure network or comprehensive dated road-damage/repair record.
 
-**First Phase 3 deliverable:** create a source-aware evidence table that preserves raw values and times, records file/feature provenance, distinguishes observed facts from inferred links, and carries NoData/conflict flags. Do not fill in missing landslide dates or convert repeated CWC readings into one value automatically.
+**Next Phase 3 deliverable:** add rainfall and river-discharge evidence adapters. Preserve CWC source rows and repeated/conflicting timestamps separately; carry units, source times, and quality flags without resolving conflicts automatically.
 
 **Local setup note:** the repository `.venv` currently lacks `pip`, `xarray`, and `rasterio`, so the standard CLI fails in that environment. The audit manifest was generated with the system Python, which has the optional libraries. Set up the project environment with the documented NetCDF and geospatial extras before relying on the CLI from `.venv`.
 

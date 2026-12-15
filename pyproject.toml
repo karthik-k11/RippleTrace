@@ -12,10 +12,11 @@ dependencies = []
 [project.scripts]
 rippletrace-inspect = "rippletrace.inspector:main"
 rippletrace-ingest = "rippletrace.ingestion:main"
+rippletrace-evidence = "rippletrace.evidence:main"
 
 [project.optional-dependencies]
 netcdf = ["xarray", "netCDF4"]
-geospatial = ["rasterio"]
+geospatial = ["rasterio", "pyshp"]
 dev = ["pytest", "rasterio"]
 
 [tool.setuptools.packages.find]

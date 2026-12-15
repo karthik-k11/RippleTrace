@@ -4,6 +4,7 @@ import csv
 import numpy as np
 import pytest
 import rasterio
+import struct
 from rasterio.transform import from_origin
 
 from rippletrace.inspector import (
@@ -96,3 +97,32 @@ def test_inspect_dataset_supports_tiff_extension(tmp_path):
     result = inspect_dataset(dataset)
 
     assert result["format"] == "GeoTIFF"
+
+
+def test_inspect_dataset_supports_shapefile_extension(tmp_path):
+    dataset = tmp_path / "sample.shp"
+    record = struct.pack(">2i", 1, 10) + struct.pack("<i2d", 1, 77.0, 9.5)
+    header = bytearray(100)
+    struct.pack_into(">i", header, 0, 9994)
+    struct.pack_into(">i", header, 24, (100 + len(record)) // 2)
+    struct.pack_into("<2i", header, 28, 1000, 1)
+    struct.pack_into("<4d", header, 36, 77.0, 9.5, 77.0, 9.5)
+    dataset.write_bytes(header + record)
+
+    dbf = bytearray(65)
+    dbf[0] = 0x03
+    struct.pack_into("<I", dbf, 4, 1)
+    struct.pack_into("<H", dbf, 8, 65)
+    dbf[32:43] = b"name\0\0\0\0\0\0\0"
+    dbf[43] = ord("C")
+    dbf[64] = 0x0D
+    dataset.with_suffix(".dbf").write_bytes(dbf)
+    dataset.with_suffix(".prj").write_text("LOCAL TEST CRS", encoding="utf-8")
+
+    result = inspect_dataset(dataset)
+
+    assert result["format"] == "Shapefile"
+    assert result["feature_count"] == 1
+    assert result["geometry_type"] == "Point"
+    assert result["properties"] == ["name"]
+    assert result["crs_wkt"] == "LOCAL TEST CRS"

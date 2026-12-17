@@ -13,6 +13,8 @@ dependencies = []
 rippletrace-inspect = "rippletrace.inspector:main"
 rippletrace-ingest = "rippletrace.ingestion:main"
 rippletrace-evidence = "rippletrace.evidence:main"
+rippletrace-evidence-index = "rippletrace.evidence_view:main"
+rippletrace-link-evidence = "rippletrace.linking:main"
 
 [project.optional-dependencies]
 netcdf = ["xarray", "netCDF4"]

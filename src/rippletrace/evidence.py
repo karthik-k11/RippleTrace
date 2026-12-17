@@ -526,6 +526,120 @@ def iter_geotiff_scene_evidence(
             )
 
 
+def iter_imd_rainfall_evidence(
+    path: str | Path,
+    *,
+    source_id: str,
+    bbox: tuple[float, float, float, float],
+    variable: str = "RAINFALL",
+    time_coordinate: str = "TIME",
+    latitude_coordinate: str = "LATITUDE",
+    longitude_coordinate: str = "LONGITUDE",
+) -> Iterator[EvidenceRecord]:
+    """Yield daily IMD rainfall by grid cell inside a supplied lon/lat box.
+
+    The box is a sampling filter, not an administrative boundary. It should be
+    recorded with the output and replaced by a validated study-area geometry for
+    precise district summaries.
+    """
+    try:
+        import numpy as np
+        import xarray as xr
+    except ImportError as exc:
+        raise RuntimeError(
+            "NetCDF evidence export requires xarray and a NetCDF backend."
+        ) from exc
+
+    netcdf_path = Path(path)
+    if not netcdf_path.is_file():
+        raise FileNotFoundError(f"NetCDF file not found: {netcdf_path}")
+    if len(bbox) != 4:
+        raise ValueError("bbox must be (west, south, east, north)")
+    west, south, east, north = map(float, bbox)
+    if not (-180 <= west < east <= 180 and -90 <= south < north <= 90):
+        raise ValueError("bbox must be valid longitude/latitude bounds")
+
+    digest = file_sha256(netcdf_path)
+    display_path = netcdf_path.as_posix()
+    try:
+        display_path = netcdf_path.resolve().relative_to(Path.cwd().resolve()).as_posix()
+    except ValueError:
+        pass
+
+    with xr.open_dataset(netcdf_path, decode_times=True) as dataset:
+        for name in (variable, time_coordinate, latitude_coordinate, longitude_coordinate):
+            if name not in dataset and name not in dataset.coords:
+                raise ValueError(f"NetCDF is missing required variable or coordinate {name!r}.")
+        rainfall = dataset[variable].transpose(
+            time_coordinate, latitude_coordinate, longitude_coordinate
+        )
+        times = dataset[time_coordinate].values
+        latitudes = np.asarray(dataset[latitude_coordinate].values, dtype=float)
+        longitudes = np.asarray(dataset[longitude_coordinate].values, dtype=float)
+        latitude_indices = np.flatnonzero((latitudes >= south) & (latitudes <= north))
+        longitude_indices = np.flatnonzero((longitudes >= west) & (longitudes <= east))
+        if not len(latitude_indices) or not len(longitude_indices):
+            raise ValueError("bbox contains no IMD grid-cell centers")
+
+        selected = rainfall.isel(
+            {
+                latitude_coordinate: latitude_indices,
+                longitude_coordinate: longitude_indices,
+            }
+        ).to_numpy()
+        units = rainfall.attrs.get("units")
+        if units is not None:
+            units = str(units)
+
+        record_number = 0
+        for time_index, raw_time in enumerate(times):
+            timestamp = np.datetime_as_string(np.datetime64(raw_time), unit="D")
+            for local_y, latitude_index in enumerate(latitude_indices):
+                for local_x, longitude_index in enumerate(longitude_indices):
+                    record_number += 1
+                    raw_value = selected[time_index, local_y, local_x]
+                    flags = ["APPROXIMATE_BBOX_NOT_ADMINISTRATIVE_BOUNDARY"]
+                    if units is None:
+                        flags.append("RAINFALL_UNIT_NOT_DECLARED_IN_NETCDF")
+                    if not np.isfinite(raw_value):
+                        measurement_value = None
+                        flags.append("RAINFALL_VALUE_MISSING_IN_SOURCE")
+                    else:
+                        measurement_value = float(raw_value)
+
+                    latitude = float(latitudes[latitude_index])
+                    longitude = float(longitudes[longitude_index])
+                    yield EvidenceRecord(
+                        evidence_id=f"{source_id}:{digest[:16]}:{record_number:06d}",
+                        source_id=source_id,
+                        source_file=display_path,
+                        source_bundle_sha256=digest,
+                        source_record_number=record_number,
+                        observation_type="daily_gridded_rainfall",
+                        evidence_classification=EvidenceClassification.OBSERVED,
+                        event_time=timestamp,
+                        event_time_status=EvidenceTimeStatus.OBSERVED,
+                        x=longitude,
+                        y=latitude,
+                        z=None,
+                        m=None,
+                        coordinate_crs="EPSG:4326 coordinate axes; no grid_mapping declared",
+                        raw_attributes={
+                            "time_index": time_index,
+                            "grid_row_index": int(latitude_index),
+                            "grid_column_index": int(longitude_index),
+                            "latitude": latitude,
+                            "longitude": longitude,
+                            "variable": variable,
+                            "bbox_west_south_east_north": [west, south, east, north],
+                        },
+                        measurement_field=variable,
+                        measurement_value=measurement_value,
+                        measurement_unit=units,
+                        quality_flags=tuple(flags),
+                    )
+
+
 def write_jsonl(records: Iterator[EvidenceRecord], output_path: str | Path) -> int:
     """Write evidence records as UTF-8 JSON Lines and return the row count."""
     destination = Path(output_path)
@@ -566,6 +680,7 @@ def main() -> int:
             "chirps-wide-csv",
             "cwc-discharge-csv",
             "geotiff-scenes",
+            "imd-netcdf",
         ),
         default="shapefile",
         help="Input record layout (default: shapefile).",
@@ -577,6 +692,10 @@ def main() -> int:
     parser.add_argument(
         "--crs",
         help="Override the CRS read from the companion .prj file.",
+    )
+    parser.add_argument(
+        "--bbox",
+        help="Required for imd-netcdf: west,south,east,north in longitude/latitude degrees.",
     )
     args = parser.parse_args()
 
@@ -597,10 +716,24 @@ def main() -> int:
             args.input,
             source_id=args.source_id,
         )
-    else:
+    elif args.format == "geotiff-scenes":
         records = iter_geotiff_scene_evidence(
             args.input,
             source_id=args.source_id,
+        )
+    else:
+        if not args.bbox:
+            parser.error("--bbox is required with --format imd-netcdf")
+        try:
+            bbox = tuple(float(value.strip()) for value in args.bbox.split(","))
+        except ValueError:
+            parser.error("--bbox must contain four comma-separated numbers")
+        if len(bbox) != 4:
+            parser.error("--bbox must contain four comma-separated numbers")
+        records = iter_imd_rainfall_evidence(
+            args.input,
+            source_id=args.source_id,
+            bbox=bbox,
         )
     rows = write_jsonl(records, args.output)
     print(json.dumps({"output": args.output, "record_count": rows}, ensure_ascii=False))

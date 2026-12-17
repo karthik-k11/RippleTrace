@@ -27,6 +27,9 @@ Phase 2 is closed for the initial local data inventory and structural audit. Thi
 - [x] Added the CHIRPS CSV to the evidence ledger as 19,716 date-location records; source strings are preserved, with missing location coordinates and CSV units flagged.
 - [x] Added the CWC file to the evidence ledger as 217,538 source-row records; all rows are preserved, with repeated and conflicting station/time groups flagged.
 - [x] Added all 11 flood GeoTIFFs as scene-level evidence records with filename-derived dates, CRS, bounds, block-counted valid pixel classes, and NoData status.
+- [x] Added IMD rainfall as 4,380 date-grid-cell records across 12 cells within the Idukki landslide-point bounding box; dates, coordinates, values, and mm units are preserved, and the approximate boundary is flagged.
+- [x] Built a daily evidence index spanning 9,131 calendar dates and 241,645 dated records from all four timed sources; all 4,728 undated landslide features are counted separately in the summary.
+- [x] Added a station-centered evidence-link builder that preserves individual CWC rows and links same-day nearest-grid IMD values with distance plus same-day flood-raster pixel samples when available; it makes no causal claim.
 
 ## Phase 2 Exit Decision
 
@@ -39,7 +42,7 @@ Proceed to Phase 3 now. Source structure and basic file semantics are sufficient
 - Licensing/reuse terms remain to be checked for the IMD, CWC, PLOS flood, and CHIRPS inputs before redistribution; the DANS landslide dataset metadata identifies CC BY 4.0. This does not block local analysis or code development.
 - Current data include environmental observations and reported landslide impacts, but no independently validated infrastructure network or comprehensive dated road-damage/repair record.
 
-**Next Phase 3 deliverable:** add a focused IMD rainfall adapter, then build a joined query/view over the four source ledgers that keeps the raw evidence separate from any inferred links.
+**Next Phase 3 deliverable:** run and inspect the Vandiperiyar August 2018 station link output, then validate the spatial footprint with an authoritative district boundary and verified CHIRPS coordinates before adding map and timeline views. The CHIRPS location names do not provide sample coordinates, so those records remain spatially unlinked. Same-day/nearest-cell alignment is an evidence association only and does not claim causation.
 
 **Local setup note:** the repository `.venv` currently lacks `pip`, `xarray`, and `rasterio`, so the standard CLI fails in that environment. The audit manifest was generated with the system Python, which has the optional libraries. Set up the project environment with the documented NetCDF and geospatial extras before relying on the CLI from `.venv`.
 

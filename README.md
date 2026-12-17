@@ -159,9 +159,70 @@ python -m rippletrace.evidence \
 Scene dates are marked as derived from filenames. Value 1 is recorded as a
 provisional mapped-water interpretation, and NoData remains unknown.
 
+The IMD NetCDF adapter exports daily grid-cell readings inside an explicit
+longitude/latitude box. The example box follows the minimum and maximum Idukki
+landslide point coordinates in the current inventory; it is a rectangular filter,
+not an administrative district boundary:
+
+```bash
+python -m rippletrace.evidence \
+  --format imd-netcdf \
+  --input data/raw/source_archive/RF25_ind2018_rfp25.nc \
+  --source-id IMD_GRIDDED_RAINFALL_2018 \
+  --bbox 76.749753416,9.286220014,77.396262389,10.283875985 \
+  --output artifacts/evidence/imd_idukki_rainfall.jsonl
+```
+
+Each record retains its date, grid-cell coordinates, source indices, rainfall
+value, and unit. The approximate-box flag is attached to each record.
+
+### Build the daily evidence index
+
+The index groups dated records by calendar day and source. It keeps the source
+summaries separate, records only a date-based alignment, and reports undated
+records in a companion summary file. It does not claim that same-day observations
+share a location or cause.
+
+```bash
+python -m rippletrace.evidence_view \
+  --input artifacts/evidence/landslide_inventory.jsonl \
+  --input artifacts/evidence/chirps_point_rainfall.jsonl \
+  --input artifacts/evidence/cwc_river_discharge.jsonl \
+  --input artifacts/evidence/flood_raster_scenes.jsonl \
+  --input artifacts/evidence/imd_idukki_rainfall.jsonl \
+  --output artifacts/evidence/daily_evidence_index.jsonl
+```
+
+The JSONL output contains one entry per date; the `.summary.json` sidecar records
+the date range, source counts, quality flags, and records without a usable date.
+
+### Link station-centered evidence for the August 2018 pilot
+
+The station link view retains each Vandiperiyar CWC row and attaches same-day
+IMD rainfall from the nearest available grid-cell center, including the
+station-to-cell distance. It samples a flood raster only when a map exists for
+that calendar day. CWC duplicates remain separate; NoData is unknown; the
+link does not claim that rainfall, discharge, and mapped water caused one
+another.
+
+```bash
+python -m rippletrace.linking \
+  --cwc-ledger artifacts/evidence/cwc_river_discharge.jsonl \
+  --imd-ledger artifacts/evidence/imd_idukki_rainfall.jsonl \
+  --flood-scene-ledger artifacts/evidence/flood_raster_scenes.jsonl \
+  --flood-raster-directory "data/raw/source_archive/plos_kerala_flood/Data for submission/Flood data analysis" \
+  --station VANDIPERIYAR \
+  --date-start 2018-08-01 --date-end 2018-08-31 \
+  --output artifacts/evidence/vandiperiyar_august_2018_links.jsonl
+```
+
+The JSONL output keeps the original CWC evidence ID, raw discharge value,
+conflict flags, nearest-grid rainfall evidence ID, and any matching raster
+sample. A `.summary.json` sidecar reports record counts and match distances.
+
 ### Current Limitations
 
-- Pixel values are reported without assuming their real-world meaning.
+- Flood class 1 is treated only as a provisional mapped-water mask; class 0 / NoData is unknown.
 - NoData pixels are distinguished from valid pixels.
 - Raster inspection does not yet perform flood classification, area estimation, or spatial overlays.
 - Dataset-specific class semantics require independent source verification.

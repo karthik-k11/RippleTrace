@@ -8,7 +8,11 @@ from enum import Enum
 import hashlib
 import json
 import math
+import csv
+import calendar
+from collections import Counter
 from pathlib import Path
+import re
 from typing import Iterator
 
 from rippletrace.models import (
@@ -56,6 +60,11 @@ def shapefile_bundle_sha256(path: str | Path) -> str:
                 digest.update(chunk)
         digest.update(b"\0")
     return digest.hexdigest()
+
+
+def file_sha256(path: str | Path) -> str:
+    """Hash one source file using bounded memory."""
+    return _sha256(Path(path))
 
 
 def _json_value(value: object) -> object:
@@ -185,6 +194,338 @@ def iter_shapefile_evidence(
         reader.close()
 
 
+def iter_chirps_wide_csv_evidence(
+    path: str | Path,
+    *,
+    source_id: str,
+    time_field: str = "system:time_start",
+) -> Iterator[EvidenceRecord]:
+    """Yield one daily rainfall observation for each named location column.
+
+    CSV strings remain unchanged in ``raw_attributes`` and ``measurement_value``.
+    Location names are retained, while coordinates remain absent because the CSV
+    does not contain them.
+    """
+    csv_path = Path(path)
+    if not csv_path.is_file():
+        raise FileNotFoundError(f"CSV not found: {csv_path}")
+
+    source_digest = file_sha256(csv_path)
+    display_path = csv_path.as_posix()
+    try:
+        display_path = csv_path.resolve().relative_to(Path.cwd().resolve()).as_posix()
+    except ValueError:
+        pass
+
+    with csv_path.open("r", encoding="utf-8-sig", newline="") as source:
+        reader = csv.DictReader(source)
+        fields = reader.fieldnames or []
+        selected_time_field = next(
+            (name for name in fields if name.casefold() == time_field.casefold()),
+            None,
+        )
+        if selected_time_field is None:
+            raise ValueError(f"Time field {time_field!r} is missing from {csv_path.name}.")
+
+        measurement_fields = [name for name in fields if name != selected_time_field]
+        for record_number, row in enumerate(reader, start=1):
+            raw_time = row.get(selected_time_field)
+            if raw_time is None or not raw_time.strip():
+                event_time = None
+                time_status = EvidenceTimeStatus.NOT_RECORDED
+                time_flags = ("OBSERVATION_TIME_MISSING",)
+            else:
+                event_time = raw_time
+                time_status = EvidenceTimeStatus.OBSERVED
+                time_flags = ()
+
+            for field_name in measurement_fields:
+                yield EvidenceRecord(
+                    evidence_id=(
+                        f"{source_id}:{source_digest[:16]}:{record_number:06d}:{field_name}"
+                    ),
+                    source_id=source_id,
+                    source_file=display_path,
+                    source_bundle_sha256=source_digest,
+                    source_record_number=record_number,
+                    observation_type=f"daily_rainfall_sample:{field_name}",
+                    evidence_classification=EvidenceClassification.OBSERVED,
+                    event_time=event_time,
+                    event_time_status=time_status,
+                    x=None,
+                    y=None,
+                    z=None,
+                    m=None,
+                    coordinate_crs=None,
+                    raw_attributes=dict(row),
+                    measurement_field=field_name,
+                    measurement_value=row.get(field_name),
+                    quality_flags=(
+                        *time_flags,
+                        "LOCATION_COORDINATES_NOT_PROVIDED",
+                        "UNIT_NOT_DECLARED_IN_CSV",
+                    ),
+                )
+
+
+def _column_name(fieldnames: list[str], requested: str) -> str | None:
+    return next(
+        (name for name in fieldnames if name.strip().casefold() == requested.casefold()),
+        None,
+    )
+
+
+def iter_cwc_discharge_csv_evidence(
+    path: str | Path,
+    *,
+    source_id: str,
+    station_field: str = "Station",
+    time_field: str = "Data Acquisition Time",
+    value_field: str = "Manual Daily River Water Discharge (m3/sec)",
+    latitude_field: str = "Latitude",
+    longitude_field: str = "Longitude",
+) -> Iterator[EvidenceRecord]:
+    """Yield every CWC discharge row and flag repeated/conflicting station times."""
+    csv_path = Path(path)
+    if not csv_path.is_file():
+        raise FileNotFoundError(f"CSV not found: {csv_path}")
+
+    digest = file_sha256(csv_path)
+    display_path = csv_path.as_posix()
+    try:
+        display_path = csv_path.resolve().relative_to(Path.cwd().resolve()).as_posix()
+    except ValueError:
+        pass
+
+    # First pass identifies duplicate groups so every row in a conflicting group
+    # receives the same quality flag, while the output still preserves each row.
+    group_counts: dict[tuple[str, str], int] = {}
+    group_values: dict[tuple[str, str], set[str]] = {}
+    with csv_path.open("r", encoding="utf-8-sig", newline="") as source:
+        reader = csv.DictReader(source)
+        fields = reader.fieldnames or []
+        station_name = _column_name(fields, station_field)
+        time_name = _column_name(fields, time_field)
+        value_name = _column_name(fields, value_field)
+        if not station_name or not time_name or not value_name:
+            raise ValueError(
+                "CWC CSV must include station, acquisition-time, and discharge-value fields."
+            )
+        for row in reader:
+            station = (row.get(station_name) or "").strip()
+            observed_time = (row.get(time_name) or "").strip()
+            if not station or not observed_time:
+                continue
+            key = (station, observed_time)
+            group_counts[key] = group_counts.get(key, 0) + 1
+            group_values.setdefault(key, set()).add((row.get(value_name) or "").strip())
+
+    repeated_groups = {
+        key for key, count in group_counts.items() if count > 1
+    }
+    conflicting_groups = {
+        key for key in repeated_groups if len(group_values[key]) > 1
+    }
+
+    with csv_path.open("r", encoding="utf-8-sig", newline="") as source:
+        reader = csv.DictReader(source)
+        fields = reader.fieldnames or []
+        station_name = _column_name(fields, station_field)
+        time_name = _column_name(fields, time_field)
+        value_name = _column_name(fields, value_field)
+        latitude_name = _column_name(fields, latitude_field)
+        longitude_name = _column_name(fields, longitude_field)
+
+        for record_number, row in enumerate(reader, start=1):
+            station = (row.get(station_name) or "").strip()
+            raw_time = (row.get(time_name) or "").strip()
+            value = row.get(value_name)
+            flags: list[str] = []
+            group = (station, raw_time)
+            if group in repeated_groups:
+                flags.append("REPEATED_STATION_TIMESTAMP")
+            if group in conflicting_groups:
+                flags.append("CONFLICTING_DISCHARGE_FOR_STATION_TIMESTAMP")
+
+            if not raw_time:
+                time_status = EvidenceTimeStatus.NOT_RECORDED
+                flags.append("OBSERVATION_TIME_MISSING")
+            else:
+                time_status = EvidenceTimeStatus.OBSERVED
+
+            x = _finite_coordinate(row.get(longitude_name)) if longitude_name else None
+            y = _finite_coordinate(row.get(latitude_name)) if latitude_name else None
+            if x is None or y is None:
+                flags.append("STATION_COORDINATES_NOT_PROVIDED")
+
+            yield EvidenceRecord(
+                evidence_id=f"{source_id}:{digest[:16]}:{record_number:06d}",
+                source_id=source_id,
+                source_file=display_path,
+                source_bundle_sha256=digest,
+                source_record_number=record_number,
+                observation_type=f"river_discharge_observation:{station or 'UNKNOWN_STATION'}",
+                evidence_classification=EvidenceClassification.OBSERVED,
+                event_time=raw_time or None,
+                event_time_status=time_status,
+                x=x,
+                y=y,
+                z=None,
+                m=None,
+                coordinate_crs="EPSG:4326" if x is not None and y is not None else None,
+                raw_attributes=dict(row),
+                measurement_field=value_name,
+                measurement_value=value,
+                measurement_unit="m3/sec",
+                quality_flags=tuple(flags),
+            )
+
+
+def _date_from_raster_name(path: Path) -> str | None:
+    match = re.fullmatch(r"(\d{1,2})[_-]?([A-Za-z]+)[_-]?(\d{4})", path.stem)
+    if not match:
+        return None
+    day, month_name, year = match.groups()
+    normalized_month = month_name.casefold()
+    if normalized_month == "sept":
+        normalized_month = "sep"
+    months = {
+        name.casefold(): index
+        for index, name in enumerate(calendar.month_name)
+        if name
+    }
+    months.update(
+        {
+            name.casefold(): index
+            for index, name in enumerate(calendar.month_abbr)
+            if name
+        }
+    )
+    month = months.get(normalized_month)
+    if month is None:
+        return None
+    try:
+        return date(int(year), month, int(day)).isoformat()
+    except ValueError:
+        return None
+
+
+def iter_geotiff_scene_evidence(
+    path: str | Path,
+    *,
+    source_id: str,
+    water_value: int = 1,
+) -> Iterator[EvidenceRecord]:
+    """Yield one source-linked scene record per GeoTIFF in a file or folder.
+
+    The source class code is recorded as supplied. Value 1 is marked as a
+    provisional mapped-water interpretation; NoData is represented as unknown.
+    Pixel counts are computed block-by-block to bound memory use.
+    """
+    try:
+        import numpy as np
+        import rasterio
+    except ImportError as exc:
+        raise RuntimeError(
+            "GeoTIFF evidence export requires Rasterio and NumPy. "
+            "Install them with: pip install rippletrace[geospatial]"
+        ) from exc
+
+    source_path = Path(path)
+    if not source_path.exists():
+        raise FileNotFoundError(f"GeoTIFF source not found: {source_path}")
+    raster_paths = (
+        [source_path]
+        if source_path.is_file()
+        else sorted(
+            (
+                item
+                for item in source_path.rglob("*")
+                if item.suffix.casefold() in {".tif", ".tiff"}
+            ),
+            key=lambda item: item.as_posix().casefold(),
+        )
+    )
+    if not raster_paths:
+        raise FileNotFoundError(f"No GeoTIFF files found under {source_path}")
+
+    for record_number, raster_path in enumerate(raster_paths, start=1):
+        digest = file_sha256(raster_path)
+        display_path = raster_path.as_posix()
+        try:
+            display_path = raster_path.resolve().relative_to(Path.cwd().resolve()).as_posix()
+        except ValueError:
+            pass
+
+        with rasterio.open(raster_path) as dataset:
+            counts: Counter[str] = Counter()
+            valid_pixel_count = 0
+            for _, window in dataset.block_windows(1):
+                block = dataset.read(1, window=window, masked=True)
+                values = block.compressed()
+                valid_pixel_count += int(values.size)
+                if values.size:
+                    unique, pixel_counts = np.unique(values, return_counts=True)
+                    for value, count in zip(unique, pixel_counts):
+                        key = str(value.item() if hasattr(value, "item") else value)
+                        counts[key] += int(count)
+
+            event_date = _date_from_raster_name(raster_path)
+            flags = [
+                "CLASS_1_MEANS_MAPPED_WATER_PROVISIONALLY",
+                "NODATA_IS_UNKNOWN_NOT_DRY_LAND",
+            ]
+            time_status = EvidenceTimeStatus.INFERRED
+            if event_date is None:
+                time_status = EvidenceTimeStatus.NOT_RECORDED
+                flags.append("SCENE_DATE_NOT_RECOGNIZED_IN_FILENAME")
+            else:
+                flags.append("SCENE_DATE_DERIVED_FROM_FILENAME")
+
+            metadata = {
+                "raster_name": raster_path.name,
+                "crs": str(dataset.crs) if dataset.crs else None,
+                "bounds": [
+                    dataset.bounds.left,
+                    dataset.bounds.bottom,
+                    dataset.bounds.right,
+                    dataset.bounds.top,
+                ],
+                "width": dataset.width,
+                "height": dataset.height,
+                "resolution": list(dataset.res),
+                "band_count": dataset.count,
+                "nodata_value": dataset.nodata,
+                "valid_pixel_count": valid_pixel_count,
+                "valid_pixel_value_counts": dict(sorted(counts.items())),
+                "provisional_class_interpretation": {
+                    str(water_value): "mapped water mask; numeric export code undocumented"
+                },
+            }
+
+            yield EvidenceRecord(
+                evidence_id=f"{source_id}:{digest[:16]}:scene:{record_number:03d}",
+                source_id=source_id,
+                source_file=display_path,
+                source_bundle_sha256=digest,
+                source_record_number=record_number,
+                observation_type="satellite_flood_map_scene",
+                evidence_classification=EvidenceClassification.OBSERVED,
+                event_time=event_date,
+                event_time_status=time_status,
+                x=None,
+                y=None,
+                z=None,
+                m=None,
+                coordinate_crs=str(dataset.crs) if dataset.crs else None,
+                raw_attributes=metadata,
+                measurement_field=f"valid_pixel_count_value_{water_value}",
+                measurement_value=counts.get(str(water_value), 0),
+                measurement_unit="pixels",
+                quality_flags=tuple(flags),
+            )
+
+
 def write_jsonl(records: Iterator[EvidenceRecord], output_path: str | Path) -> int:
     """Write evidence records as UTF-8 JSON Lines and return the row count."""
     destination = Path(output_path)
@@ -213,11 +554,22 @@ def main() -> int:
     import argparse
 
     parser = argparse.ArgumentParser(
-        description="Export a point Shapefile to a provenance-preserving JSONL ledger."
+        description="Export supported research observations to a provenance-preserving JSONL ledger."
     )
-    parser.add_argument("--input", required=True, help="Input .shp file")
+    parser.add_argument("--input", required=True, help="Input dataset file")
     parser.add_argument("--source-id", required=True, help="Registered dataset source ID")
     parser.add_argument("--output", required=True, help="Output JSONL path")
+    parser.add_argument(
+        "--format",
+        choices=(
+            "shapefile",
+            "chirps-wide-csv",
+            "cwc-discharge-csv",
+            "geotiff-scenes",
+        ),
+        default="shapefile",
+        help="Input record layout (default: shapefile).",
+    )
     parser.add_argument(
         "--event-time-field",
         help="Use this exact source field as event time; no field is guessed.",
@@ -228,15 +580,29 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    rows = write_jsonl(
-        iter_shapefile_evidence(
+    if args.format == "shapefile":
+        records = iter_shapefile_evidence(
             args.input,
             source_id=args.source_id,
             event_time_field=args.event_time_field,
             coordinate_crs=args.crs,
-        ),
-        args.output,
-    )
+        )
+    elif args.format == "chirps-wide-csv":
+        records = iter_chirps_wide_csv_evidence(
+            args.input,
+            source_id=args.source_id,
+        )
+    elif args.format == "cwc-discharge-csv":
+        records = iter_cwc_discharge_csv_evidence(
+            args.input,
+            source_id=args.source_id,
+        )
+    else:
+        records = iter_geotiff_scene_evidence(
+            args.input,
+            source_id=args.source_id,
+        )
+    rows = write_jsonl(records, args.output)
     print(json.dumps({"output": args.output, "record_count": rows}, ensure_ascii=False))
     return 0
 

@@ -24,6 +24,9 @@ Phase 2 is closed for the initial local data inventory and structural audit. Thi
 - [x] Compared ten dated GSI report locations with nearby landslide records. No per-point dates were assigned because spatial proximity and attributes do not yet establish exact identity; the GSI report itself has conflicting date statements for some locations.
 - [x] Refreshed the local ingestion manifest against five registered sources and 15 source files: zero inspection errors; 21 warnings for recorded limitations or remaining license review.
 - [x] Built the first source-linked landslide evidence ledger: 4,728 records, unique feature references, source-bundle hashes, original attributes and coordinates, and explicit `NOT_RECORDED` event-time status. No event dates were added.
+- [x] Added the CHIRPS CSV to the evidence ledger as 19,716 date-location records; source strings are preserved, with missing location coordinates and CSV units flagged.
+- [x] Added the CWC file to the evidence ledger as 217,538 source-row records; all rows are preserved, with repeated and conflicting station/time groups flagged.
+- [x] Added all 11 flood GeoTIFFs as scene-level evidence records with filename-derived dates, CRS, bounds, block-counted valid pixel classes, and NoData status.
 
 ## Phase 2 Exit Decision
 
@@ -36,7 +39,7 @@ Proceed to Phase 3 now. Source structure and basic file semantics are sufficient
 - Licensing/reuse terms remain to be checked for the IMD, CWC, PLOS flood, and CHIRPS inputs before redistribution; the DANS landslide dataset metadata identifies CC BY 4.0. This does not block local analysis or code development.
 - Current data include environmental observations and reported landslide impacts, but no independently validated infrastructure network or comprehensive dated road-damage/repair record.
 
-**Next Phase 3 deliverable:** add rainfall and river-discharge evidence adapters. Preserve CWC source rows and repeated/conflicting timestamps separately; carry units, source times, and quality flags without resolving conflicts automatically.
+**Next Phase 3 deliverable:** add a focused IMD rainfall adapter, then build a joined query/view over the four source ledgers that keeps the raw evidence separate from any inferred links.
 
 **Local setup note:** the repository `.venv` currently lacks `pip`, `xarray`, and `rasterio`, so the standard CLI fails in that environment. The audit manifest was generated with the system Python, which has the optional libraries. Set up the project environment with the documented NetCDF and geospatial extras before relying on the CLI from `.venv`.
 

@@ -99,6 +99,66 @@ choose other paths.
 
 The utility outputs dataset metadata in JSON format.
 
+### Create a source-linked evidence ledger
+
+The first evidence-ledger adapter exports each landslide inventory feature as a
+JSON Lines record. It preserves source attributes and PointZ coordinates, records
+a hash of the Shapefile component bundle, and marks the event date as unavailable.
+It does not add dates or change the source data.
+
+```bash
+python -m rippletrace.evidence \
+  --input "data/raw/source_archive/landslide_inventory/Kerela landslide.shp" \
+  --source-id KERALA_LANDSLIDE_INVENTORY_2018 \
+  --output artifacts/evidence/landslide_inventory.jsonl
+```
+
+The generated ledger is a local derived file under the ignored `artifacts/`
+directory. Each row can be traced to a source feature by its source bundle hash
+and one-based record number.
+
+The six-location CHIRPS CSV can be exported as one record per date and location:
+
+```bash
+python -m rippletrace.evidence \
+  --format chirps-wide-csv \
+  --input "data/raw/source_archive/plos_kerala_flood/Data for submission/Climate data analysis/kerala_point_flood.csv" \
+  --source-id CHIRPS_KERALA_POINT_RAINFALL_2010_2018 \
+  --output artifacts/evidence/chirps_point_rainfall.jsonl
+```
+
+The CSV values remain text as supplied. The ledger flags missing coordinates and
+units in the CSV instead of inventing them.
+
+The CWC station file can also be exported with its source rows and repeated
+timestamps preserved:
+
+```bash
+python -m rippletrace.evidence \
+  --format cwc-discharge-csv \
+  --input data/raw/source_archive/river_discharge_manual_daily_cwc_kl_2001_2025.csv \
+  --source-id CWC_KERALA_RIVER_DISCHARGE \
+  --output artifacts/evidence/cwc_river_discharge.jsonl
+```
+
+The adapter flags rows from repeated station and timestamp groups, and marks
+groups with differing values. It does not choose a preferred discharge reading.
+
+Each flood GeoTIFF can be recorded as a scene-level evidence entry. The adapter
+reads pixels in blocks, records the date encoded in the filename, CRS, map bounds,
+valid pixel counts, and NoData value:
+
+```bash
+python -m rippletrace.evidence \
+  --format geotiff-scenes \
+  --input "data/raw/source_archive/plos_kerala_flood/Data for submission/Flood data analysis" \
+  --source-id PLOS_ONE_KERALA_FLOOD_RASTER_2018 \
+  --output artifacts/evidence/flood_raster_scenes.jsonl
+```
+
+Scene dates are marked as derived from filenames. Value 1 is recorded as a
+provisional mapped-water interpretation, and NoData remains unknown.
+
 ### Current Limitations
 
 - Pixel values are reported without assuming their real-world meaning.
@@ -119,6 +179,7 @@ RippleTrace/
 ├── src/
 │   └── rippletrace/
 │       ├── __init__.py
+│       ├── evidence.py
 │       └── inspector.py
 ├── tests/
 │   └── test_inspector.py
@@ -135,6 +196,7 @@ The project is in its initial research and development stage.
 Current implementation includes:
 
 - Initial dataset inspection utility.
+- Source-linked evidence records and a Shapefile-to-JSONL ledger adapter.
 - CSV metadata inspection.
 - NetCDF metadata inspection.
 - GeoTIFF metadata and pixel-value inspection.

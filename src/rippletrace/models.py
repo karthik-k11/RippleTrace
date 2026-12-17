@@ -294,6 +294,9 @@ class EvidenceRecord:
     m: float | None
     coordinate_crs: str | None
     raw_attributes: Mapping[str, object]
+    measurement_field: str | None = None
+    measurement_value: object | None = None
+    measurement_unit: str | None = None
     quality_flags: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
@@ -349,6 +352,18 @@ class EvidenceRecord:
         if not isinstance(self.raw_attributes, Mapping):
             raise ValueError("raw_attributes must be a mapping")
         object.__setattr__(self, "raw_attributes", dict(self.raw_attributes))
+        if self.measurement_field is not None:
+            object.__setattr__(
+                self,
+                "measurement_field",
+                _require_text(self.measurement_field, "measurement_field"),
+            )
+        if self.measurement_unit is not None:
+            object.__setattr__(
+                self,
+                "measurement_unit",
+                _require_text(self.measurement_unit, "measurement_unit"),
+            )
         object.__setattr__(
             self,
             "quality_flags",

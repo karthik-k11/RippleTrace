@@ -37,7 +37,7 @@ This hypothesis is only valuable if implemented as analytical behaviour and eval
 
 The current candidate sources illustrate why evidence qualification may matter:
 
-- IMD daily gridded rainfall has a 24-hour observation convention ending at 08:30 IST; a calendar-date join to discharge observations can misalign windows.
+- IMD daily gridded rainfall date labels refer to the preceding 24 hours ending at 08:30 IST. The station-link output now records this accumulation window and each river-reading offset; see the [IMD gridded rainfall catalog](https://developers.google.com/earth-engine/datasets/catalog/IMD_RAINFALL).
 - Vandiperiyar CWC observations are irregularly timed and include duplicate-looking timestamps with different precision; records need retention and explicit reconciliation findings.
 - The flood rasters have a documented zero/NoData versus binary-class interpretation conflict; affected area cannot be treated as fully observed without resolving valid-data coverage.
 - The landslide inventory lacks individual event timestamps; it supports spatial association but cannot establish event order or rainfall-to-landslide timing on its own.

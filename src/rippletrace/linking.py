@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime, time, timedelta
 import json
 import math
 from pathlib import Path
@@ -106,6 +106,7 @@ def build_station_evidence_view(
     conflict_rows = 0
     rainfall_matches = 0
     flood_sample_counts: dict[str, int] = {}
+    time_alignment_counts: dict[str, int] = {}
     distances: list[float] = []
     station_coordinates: tuple[float, float] | None = None
 
@@ -124,6 +125,16 @@ def build_station_evidence_view(
 
             longitude = float(record["x"])
             latitude = float(record["y"])
+            cwc_datetime = (
+                datetime.fromisoformat(normalized_instant)
+                if normalized_instant is not None else None
+            )
+            rainfall_window_end = datetime.combine(day_value, time(8, 30))
+            rainfall_window_start = rainfall_window_end - timedelta(days=1)
+            rainfall_end_offset_minutes = (
+                (cwc_datetime.replace(tzinfo=None) - rainfall_window_end).total_seconds() / 60
+                if cwc_datetime is not None else None
+            )
             station_coordinates = (longitude, latitude)
             nearest_cell = min(
                 grid_cells,
@@ -141,6 +152,16 @@ def build_station_evidence_view(
             if rainfall is None:
                 flags.append("NO_IMD_RECORD_FOR_MATCHED_DAY")
             flags.append("IMD_LINK_NEAREST_GRID_CELL_EXACT_CALENDAR_DAY")
+            if rainfall_end_offset_minutes == 0:
+                time_flag = "CWC_TIME_MATCHES_IMD_DAILY_WINDOW_END"
+            elif rainfall_end_offset_minutes is not None and rainfall_end_offset_minutes < 0:
+                time_flag = "CWC_TIME_PRECEDES_IMD_DAILY_WINDOW_END"
+            elif rainfall_end_offset_minutes is not None:
+                time_flag = "CWC_TIME_FOLLOWS_IMD_DAILY_WINDOW_END"
+            else:
+                time_flag = "CWC_TIME_UNAVAILABLE"
+            flags.append(time_flag)
+            time_alignment_counts[time_flag] = time_alignment_counts.get(time_flag, 0) + 1
 
             flood_record = scenes_by_day.get(day_text)
             sampled_value = None
@@ -182,6 +203,14 @@ def build_station_evidence_view(
                     "rainfall_unit": rainfall.get("measurement_unit") if rainfall else None,
                     "quality_flags": rainfall.get("quality_flags", []) if rainfall else [],
                 },
+                "rainfall_time_alignment": {
+                    "rainfall_date_label": day_text,
+                    "rainfall_window_start_local_clock": rainfall_window_start.isoformat(),
+                    "rainfall_window_end_local_clock": rainfall_window_end.isoformat(),
+                    "cwc_minus_rainfall_window_end_minutes": rainfall_end_offset_minutes,
+                    "timezone_status": "source CWC timestamp contains no timezone; IST clock-time assumption used for comparison",
+                    "note": "IMD daily rainfall is the previous 24-hour accumulation ending at 08:30 IST on its date label; no sub-daily rainfall is available.",
+                },
                 "flood_map_match": {
                     "evidence_id": flood_record.get("evidence_id") if flood_record else None,
                     "method": "sample source raster at station coordinate on matching map date",
@@ -209,6 +238,7 @@ def build_station_evidence_view(
         "record_count": count,
         "conflicting_discharge_rows_preserved": conflict_rows,
         "same_day_imd_matches": rainfall_matches,
+        "rainfall_window_alignment_counts": time_alignment_counts,
         "nearest_imd_grid_cell": (
             {
                 "longitude": nearest_cell[0],
